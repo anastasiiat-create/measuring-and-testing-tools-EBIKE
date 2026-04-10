@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Bike Store Light</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --accent-blue: #007bff;
+            --text-main: #333;
+            --border-radius: 20px;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        header {
+            background-color: var(--card-bg);
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 15px var(--shadow-color);
+        }
+
+        header h2 {
+            font-size: 28px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: var(--accent-blue);
+            letter-spacing: 3px;
+            margin: 0;
+            padding: 0;
+            text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .cart-icon {
+            font-size: 24px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .cart-count {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: var(--accent-blue);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Bike grid */
+        .bike-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .bike-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 10px;
+            text-align: center;
+            position: relative;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+        }
+
+        .bike-card:hover {
+            border-color: var(--accent-blue);
+            transform: translateY(-5px);
+        }
+
+        .bike-card img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: cover;
+            border-radius: 15px;
+        }
+
+        /* Fireworks container */
+        #fireworks-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .firework-particle {
+            position: absolute;
+            font-size: 26px;
+            animation: floatUpFade 1.5s ease-in forwards;
+            pointer-events: none;
+        }
+
+        @keyframes floatUpFade {
+            0% { 
+                transform: translate(var(--startX), var(--startY)) scale(1); 
+                opacity: 1;
+            }
+            40% {
+                transform: translate(var(--startX), calc(var(--startY) - 100px)) scale(1); 
+                opacity: 1;
+            }
+            100% { 
+                transform: translate(var(--startX), calc(var(--startY) - 250px)) scale(0.9); 
+                opacity: 0; 
+            }
+        }
+
+        /* Cart Overlay to capture outside clicks */
+        #cart-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 150;
+            display: none;
+        }
+
+        /* Cart popup screen - styled as a modal, like in the screenshot */
+        #cart-view {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            background: #222; /* Dark background like in the screenshot */
+            z-index: 200;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            overflow-y: auto;
+            color: white;
+        }
+
+        .cart-header {
+            display: flex;
+            justify-content: center; /* Center the title, like in the screenshot */
+            align-items: center;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .cart-header h2 {
+            text-align: center;
+            color: white;
+            margin: 0;
+            font-weight: normal;
+            font-size: 24px;
+        }
+
+        /* Hide the back button in the cart, like in the screenshot */
+        .btn-back {
+            display: none;
+        }
+
+        /* Style the list of cart items */
+        #cart-items {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .cart-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: #333; /* Slightly lighter dark background for items */
+            border-radius: 12px;
+            border: 1px solid #444; /* Subtle border */
+        }
+
+        .cart-item img {
+            width: 50px; /* Smaller, icon-like images */
+            height: 50px;
+            margin-right: 15px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .cart-item .bike-name {
+            flex: 1;
+            font-weight: normal;
+            font-size: 16px;
+        }
+
+        .insights-btn {
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 30px auto 10px auto;
+            display: block;
+            width: 100%; /* Full width within the modal */
+        }
+
+        /* Blur background */
+        #blur-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8); /* Darker blur like in the screenshot */
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            z-index: 500;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Large Green Checkmark */
+        .big-checkmark {
+            font-size: 200px;
+            color: #28a745;
+            filter: drop-shadow(0 0 20px rgba(0,0,0,0.1));
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h2>Testing Equipment</h2>
+        <div class="cart-icon" onclick="toggleCart()">
+            🛒 <span class="cart-count" id="count">0</span>
+        </div>
+    </header>
+
+    <div class="container" id="main-view">
+        <div class="bike-grid" id="bike-grid"></div>
+    </div>
+
+    <div id="cart-overlay" onclick="toggleCart()"></div>
+
+    <div id="cart-view">
+        <div class="cart-header">
+            <button class="btn-back" onclick="toggleCart()">← Back</button>
+            <h2>Cart</h2> </div>
+        <div id="cart-items"></div> <button class="insights-btn" onclick="showSuccess()">Get insights</button>
+    </div>
+
+    <div id="blur-background">
+        <div class="big-checkmark">✔</div>
+    </div>
+
+    <div id="fireworks-container"></div>
+
+    <script>
+        const bikes = [
+            { id: 1, img: "https://i.postimg.cc/zvtVPrpN/1b196e456e5a74467349b961b457bc22.jpg" },
+            { id: 2, img: "https://i.postimg.cc/VkMkXnyk/76d1f21acf17cffd53552ec289d12069.jpg" },
+            { id: 3, img: "https://i.postimg.cc/bJ6yqRn9/500bedb6a2e2c5c451675ab63982374c.jpg" },
+            { id: 4, img: "https://i.postimg.cc/rFRVLxwr/73324e5e3d6e7ee5afeaf49f0e0f215a.jpg" },
+            { id: 5, img: "https://i.postimg.cc/XJvW1yPB/a01b5a669782ebb96222dd4145eb131c.jpg" },
+            { id: 6, img: "https://i.postimg.cc/zXhrQNxj/cffe31229e1bf53ac3cf26ef4fdfb859.jpg" },
+            { id: 7, img: "https://i.postimg.cc/zvtVPrpN/1b196e456e5a74467349b961b457bc22.jpg" },
+            { id: 8, img: "https://i.postimg.cc/VkMkXnyk/76d1f21acf17cffd53552ec289d12069.jpg" },
+            { id: 9, img: "https://i.postimg.cc/bJ6yqRn9/500bedb6a2e2c5c451675ab63982374c.jpg" }
+        ];
+
+        // Names to match the screenshot for the first three, and similar style for the rest
+        const bikeNames = ["Fast E-bike Pro", "City Glide Plus", "Mountain Volt", "E-Ride Pro", "Road Blazer", "Urban Runner", "Cross Country", "Speed Demon", "Power Bike"];
+
+        let cart = [];
+
+        function renderBikes() {
+            const grid = document.getElementById('bike-grid');
+            bikes.forEach(bike => {
+                const card = document.createElement('div');
+                card.className = 'bike-card';
+                card.innerHTML = `<img src="${bike.img}" alt="E-bike photo">`;
+                card.onclick = (e) => addToCart(bike, e);
+                grid.appendChild(card);
+            });
+        }
+
+        function addToCart(bike, event) {
+            if (!cart.find(item => item.id === bike.id)) {
+                cart.push(bike);
+                document.getElementById('count').innerText = cart.length;
+            }
+
+            const container = document.getElementById('fireworks-container');
+            const numberOfParticles = 40;
+
+            for (let i = 0; i < numberOfParticles; i++) {
+                const p = document.createElement('div');
+                p.className = 'firework-particle';
+                p.innerText = '🔥';
+                const spreadX = (Math.random() - 0.5) * 180; 
+                const spreadY = (Math.random() - 0.5) * 180; 
+                p.style.setProperty('--startX', spreadX + 'px');
+                p.style.setProperty('--startY', spreadY + 'px');
+                p.style.left = event.clientX + 'px';
+                p.style.top = event.clientY + 'px';
+                container.appendChild(p);
+                setTimeout(() => p.remove(), 1500);
+            }
+        }
+
+        function toggleCart() {
+            const cartView = document.getElementById('cart-view');
+            const cartOverlay = document.getElementById('cart-overlay');
+            const cartItems = document.getElementById('cart-items');
+
+            if (cartView.style.display === 'block') {
+                cartView.style.display = 'none';
+                cartOverlay.style.display = 'none';
+            } else {
+                cartView.style.display = 'block';
+                cartOverlay.style.display = 'block';
+                cartItems.innerHTML = '';
+                cart.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'cart-item'; // New class for flex layout
+                    div.innerHTML = `<img src="${item.img}" alt="Icon"><span class="bike-name">${bikeNames[item.id - 1]}</span>`;
+                    cartItems.appendChild(div);
+                });
+            }
+        }
+
+        function showSuccess() {
+            const overlay = document.getElementById('blur-background');
+            overlay.style.display = 'flex';
+            
+            setTimeout(() => {
+                overlay.style.display = 'none';
+            }, 2500);
+        }
+
+        renderBikes();
+    </script>
+</body>
+</html>
